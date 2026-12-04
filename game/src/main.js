@@ -76,6 +76,9 @@ startBtn.addEventListener('click', () => {
       game.camera.x = game.ship.x;
       game.camera.y = game.ship.y;
     }
+    // A new voyage needs a fresh end screen: without this, a second win or
+    // loss never shows its screen (endShown still holds the first ending).
+    endShown = '';
     hideScreen();
     startGame(game);
   } else if (game.phase === 'paused') {

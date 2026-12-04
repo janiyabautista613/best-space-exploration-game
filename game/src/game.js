@@ -54,7 +54,7 @@ export function updateGame(game, input, dt) {
   updateBullets(game, dt);
   updateParticles(game, dt);
   updateCollisions(game, dt);
-  updateDocking(game);
+  updateDocking(game, dt);
   updateWarnings(game);
 
   // Fire toward the mouse on click, or straight ahead on Space.
@@ -159,7 +159,7 @@ function updatePirates(game, dt) {
     p.angle = Math.atan2(p.vy, p.vx);
     p.fireTimer -= dt;
     if (d < 460 && p.fireTimer <= 0) {
-      p.fireTimer = 2.2 + Math.random() * 1.2;
+      p.fireTimer = 2.6 + Math.random() * 1.4;
       const a = Math.atan2(game.ship.y - p.y, game.ship.x - p.x);
       game.bullets.push({
         x: p.x, y: p.y,
@@ -286,10 +286,16 @@ function updateCollisions(game, dt) {
       }
     }
   }
-  // The star's flare ring burns, scaled by real elapsed time.
+  // The star's flare ring burns, scaled by real elapsed time — but a ship
+  // docked at Anchor Point is safe: home base must never melt its own crew.
+  // The burn scales with depth: skimming the outer edge of the recharge ring
+  // is nearly free, diving close to the star is deadly. (A flat 4/s made
+  // solar recharge a trap — refilling 50 fuel cost 80 hull, more than the
+  // ship has — so the outer ring is now the safe way to refuel.)
   const dStar = distance(ship.x, ship.y, 0, 0);
-  if (dStar < 620 && dStar > 200) {
-    ship.hull = Math.max(0, ship.hull - HAZARDS.flareDamage * dt);
+  if (dStar < 620 && dStar > 200 && !game.docked) {
+    const depth = 1 - (dStar - 200) / 420; // 1 at the star, 0 at the ring edge
+    ship.hull = Math.max(0, ship.hull - HAZARDS.flareDamage * depth * dt);
   }
   // The star itself is fatal to touch; planets are solid.
   if (dStar < 150 + 12) {
@@ -312,11 +318,15 @@ function updateCollisions(game, dt) {
   }
 }
 
-function updateDocking(game) {
+function updateDocking(game, dt) {
   const st = game.system.station;
   const d = distance(game.ship.x, game.ship.y, st.x, st.y);
   const wasDocked = game.docked;
   game.docked = d < 120;
+  if (game.docked) {
+    // Parked at home the crew patches the hull, slowly but surely.
+    game.ship.hull = Math.min(100, game.ship.hull + 2 * dt);
+  }
   if (game.docked && !wasDocked) {
     game.ship.fuel = 100;
     game.ship.hull = Math.min(100, game.ship.hull + 25);

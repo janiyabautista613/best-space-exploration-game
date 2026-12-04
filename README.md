@@ -26,9 +26,13 @@ Anchor Point station.
 - **Win / lose** — win by charting all six worlds, recovering all five relics, and
   docking at Anchor Point. Lose by hull destruction or by running out of fuel adrift.
 - **HUD** — fuel and hull bars, ore / data / relic / charted / credit figures,
-  mission clock, objectives list, discovery log, and a live minimap.
+  mission clock, objectives list, discovery log, and a live minimap. A gold
+  edge arrow points to the nearest uncharted world (or home, once the survey
+  is done) with its distance, so you never guess which way to fly.
 - **Feel** — Newtonian thrust and drift, engine flame, thruster particles,
   scan rings, synthesized WebAudio bleeps (no audio files), pause, and restart.
+  Docked at Anchor Point the flare cannot touch you and the crew slowly
+  patches the hull.
 - **Deterministic** — the whole system is built from one fixed seed, so routes can
   be learned and every run plays the same map. No network requests at runtime.
 

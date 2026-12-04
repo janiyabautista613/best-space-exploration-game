@@ -12,9 +12,9 @@ export const SHIP = {
   turnSpeed: 3.4, // radians per second
   drag: 0.35, // velocity damping per second
   maxSpeed: 420,
-  fuelBurn: 4.2, // fuel per second of thrust
+  fuelBurn: 3.6, // fuel per second of thrust
   solarRecharge: 2.5, // fuel per second near the star
-  brake: 1.6, // extra damping while braking
+  brake: 2.4, // extra damping while braking
   fireCooldown: 0.22,
   bulletSpeed: 560,
   bulletLife: 1.1,
@@ -27,8 +27,8 @@ export const SCAN = {
 };
 
 export const HAZARDS = {
-  asteroidDamage: 9,
-  pirateDamage: 6,
+  asteroidDamage: 7,
+  pirateDamage: 5,
   flareDamage: 4, // per second inside the solar flare ring
   pirateCount: 5,
   asteroidCount: 90,

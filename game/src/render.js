@@ -52,6 +52,7 @@ export function drawWorld(ctx, game, view) {
   for (const b of game.bullets) drawBullet(ctx, b, toScreen, inView);
   for (const pt of game.particles) drawParticle(ctx, pt, toScreen);
   if (game.phase === 'playing' || game.phase === 'paused') drawShip(ctx, game, toScreen);
+  if (game.phase === 'playing') drawObjectiveArrow(ctx, game, view);
   if (game.scanTarget) drawScanRing(ctx, game, toScreen);
 
   // The edge of the known system.
@@ -84,13 +85,24 @@ function drawStar(ctx, game, toScreen, inView) {
   ctx.beginPath();
   ctx.arc(sx, sy, s.radius, 0, Math.PI * 2);
   ctx.fill();
-  // Solar flare ring: the danger zone around the star.
+  // Solar flare ring: the danger zone around the star. The burn is worst
+  // close in and fades to nothing at the recharge ring's edge.
   ctx.strokeStyle = 'rgba(255, 120, 40, 0.25)';
   ctx.setLineDash([3, 9]);
   ctx.beginPath();
   ctx.arc(sx, sy, 620, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(255, 90, 30, 0.5)';
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.arc(sx, sy, 420, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255, 150, 90, 0.85)';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('FLARE — hull burns inside this ring', sx + 432, sy + 4);
   ctx.fillStyle = 'rgba(255, 200, 120, 0.8)';
   ctx.font = '12px sans-serif';
   ctx.textAlign = 'center';
@@ -317,6 +329,60 @@ function drawShip(ctx, game, toScreen) {
   ctx.arc(6, 0, 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+function drawObjectiveArrow(ctx, game, view) {
+  const { w, h } = view;
+  // Next objective: the nearest world not yet charted — or Anchor Point once
+  // the survey is done. A new captain should never have to guess which way
+  // to fly: the arrow points at it, with the distance, until it is on screen.
+  let target = null;
+  let label = '';
+  let best = Infinity;
+  for (const p of game.system.planets) {
+    if (p.charted) continue;
+    const d = Math.hypot(game.ship.x - p.x, game.ship.y - p.y);
+    if (d < best) { best = d; target = p; label = `${p.name} · ${Math.round(d)}`; }
+  }
+  if (!target && game.state.charted.length === 6) {
+    const st = game.system.station;
+    const d = Math.hypot(game.ship.x - st.x, game.ship.y - st.y);
+    target = st;
+    label = `Anchor Point · ${Math.round(d)}`;
+  }
+  if (!target) return;
+  const cam = game.camera;
+  const sx = target.x - cam.x + w / 2;
+  const sy = target.y - cam.y + h / 2;
+  // Already visible on screen: no arrow needed.
+  if (sx > 70 && sx < w - 70 && sy > 100 && sy < h - 70) return;
+  // Clamp the marker to the screen edge, clear of the HUD panels.
+  const ex = Math.max(56, Math.min(w - 56, sx));
+  const ey = Math.max(84, Math.min(h - 64, sy));
+  const ang = Math.atan2(sy - h / 2, sx - w / 2);
+  const pulse = 0.75 + 0.25 * Math.sin(game.time * 4);
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.rotate(ang);
+  ctx.globalAlpha = pulse;
+  ctx.fillStyle = '#ffd76a';
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(16, 0);
+  ctx.lineTo(-10, 10);
+  ctx.lineTo(-10, -10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#ffd76a';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'center';
+  // Near the bottom edge the label goes above the arrow so it never collides
+  // with the controls hint bar.
+  ctx.fillText(label, ex, ey > h - 110 ? ey - 26 : ey + 30);
 }
 
 function drawScanRing(ctx, game, toScreen) {

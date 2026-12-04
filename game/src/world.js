@@ -38,7 +38,7 @@ export function buildSystem(seed = WORLD_SEED) {
     const belt = i < 55 ? 0 : 1;
     const orbit = belt === 0 ? range(rng, 950, 1350) : range(rng, 2050, 2650);
     const angle = rng() * Math.PI * 2;
-    const ice = belt === 1 && rng() < 0.45;
+    const ice = belt === 1 && rng() < 0.6;
     asteroids.push({
       x: Math.cos(angle) * orbit,
       y: Math.sin(angle) * orbit,
