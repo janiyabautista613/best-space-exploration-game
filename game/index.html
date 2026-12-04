@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfall Frontier — a space exploration game</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #04060f; font-family: "Segoe UI", system-ui, sans-serif; color: #dfe9ff; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; z-index: 5; pointer-events: none; user-select: none; }
+  #topbar { top: 0; left: 0; right: 0; display: flex; gap: 14px; align-items: center; padding: 10px 14px;
+    background: linear-gradient(180deg, rgba(4,8,20,.88), rgba(4,8,20,0)); font-size: 14px; }
+  #topbar .title { font-weight: 700; letter-spacing: 2px; color: #ffd76a; margin-right: 8px; }
+  .stat b { color: #fff; }
+  .bar { display: inline-block; width: 110px; height: 9px; border: 1px solid #5b7bb3; border-radius: 5px; vertical-align: middle; overflow: hidden; background: #0a1226; }
+  .bar i { display: block; height: 100%; background: #57c8ff; }
+  .bar.hull i { background: #ff7a5c; }
+  #objectives { top: 54px; left: 14px; width: 250px; background: rgba(6,12,28,.78); border: 1px solid #2b3f66;
+    border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.55; }
+  #objectives h2 { margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; color: #ffd76a; }
+  #objectives .done { color: #7ee2a0; text-decoration: line-through; }
+  #log { top: 54px; right: 14px; width: 300px; background: rgba(6,12,28,.78); border: 1px solid #2b3f66;
+    border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+  #log h2 { margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; color: #8fd0ff; }
+  #log ul { margin: 0; padding: 0; list-style: none; }
+  #log li { margin-bottom: 4px; color: #c9d8f5; }
+  #log li b { color: #ffd76a; }
+  #minimap { right: 14px; bottom: 44px; border: 1px solid #2b3f66; border-radius: 8px; background: rgba(4,8,20,.8); }
+  #hint { left: 14px; bottom: 12px; font-size: 12px; color: #9db4dd; background: rgba(6,12,28,.7);
+    padding: 6px 10px; border-radius: 6px; }
+  #banner { left: 50%; top: 18%; transform: translateX(-50%); text-align: center; font-size: 22px; font-weight: 700;
+    color: #ffd76a; text-shadow: 0 2px 12px #000; display: none; }
+  #screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; background: rgba(3,5,14,.72); padding: 20px; }
+  #screen h1 { margin: 0 0 8px; font-size: 52px; letter-spacing: 6px; color: #ffd76a; text-shadow: 0 0 24px rgba(255,180,60,.5); }
+  #screen h2 { margin: 0 0 18px; font-size: 17px; font-weight: 400; color: #a9c2ec; }
+  #screen p { max-width: 640px; line-height: 1.6; color: #dfe9ff; margin: 6px 0; }
+  #screen .keys { font-size: 14px; color: #9db4dd; }
+  #screen button { pointer-events: auto; margin-top: 20px; font-size: 18px; padding: 12px 34px; border-radius: 10px;
+    border: 1px solid #ffd76a; background: #2a1f05; color: #ffd76a; cursor: pointer; letter-spacing: 1px; }
+  #screen button:hover { background: #4a3608; }
+  #screen .score { font-size: 20px; color: #fff; }
+  .hidden { display: none !important; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Starfall Frontier: fly the survey ship Kestrel across the Virelia system, chart six worlds, recover five relics and return to Anchor Point station"></canvas>
+
+<div class="hud" id="topbar">
+  <span class="title">STARFALL FRONTIER</span>
+  <span class="stat">FUEL <span class="bar"><i id="fuelBar"></i></span> <b id="fuelNum">100</b></span>
+  <span class="stat">HULL <span class="bar hull"><i id="hullBar"></i></span> <b id="hullNum">100</b></span>
+  <span class="stat">ORE <b id="oreNum">0</b></span>
+  <span class="stat">DATA <b id="dataNum">0</b></span>
+  <span class="stat">RELICS <b id="relicNum">0/5</b></span>
+  <span class="stat">CHARTED <b id="chartNum">0/6</b></span>
+  <span class="stat">CREDITS <b id="creditNum">0</b></span>
+  <span class="stat">T+<b id="clockNum">00:00</b></span>
+</div>
+
+<div class="hud" id="objectives">
+  <h2>OBJECTIVES</h2>
+  <div id="objList"></div>
+</div>
+
+<div class="hud" id="log">
+  <h2>DISCOVERY LOG</h2>
+  <ul id="logList"></ul>
+</div>
+
+<canvas class="hud" id="minimap" width="180" height="180"></canvas>
+<div class="hud" id="hint">W / &uarr; thrust &nbsp; A D turn &nbsp; S brake &nbsp; E scan planet &nbsp; Click / Space fire &nbsp; P pause &nbsp; M sound</div>
+<div class="hud" id="banner"></div>
+
+<div id="screen">
+  <h1 id="screenTitle">STARFALL FRONTIER</h1>
+  <h2 id="screenSub">Survey ship <i>Kestrel</i> &middot; the Virelia system &middot; one crew, six worlds, five lost relics</h2>
+  <p id="screenBody">Chart all six worlds, recover the five relics of the old starfarers, and bring the <i>Kestrel</i> home to
+  Anchor Point station. Thrust burns fuel &mdash; mine ice asteroids or skim the star to refuel, dodge the asteroid
+  belts, and watch for void pirates. Lose your hull, or run dry far from help, and the frontier keeps you.</p>
+  <p class="keys">W / &uarr; thrust &nbsp;&middot;&nbsp; A / D steer &nbsp;&middot;&nbsp; S brake &nbsp;&middot;&nbsp; E scan &nbsp;&middot;&nbsp; Click or Space fire &nbsp;&middot;&nbsp; P pause</p>
+  <button id="startBtn" type="button">LAUNCH THE KESTREL</button>
+  <p class="score hidden" id="screenScore"></p>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
